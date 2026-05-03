@@ -1,0 +1,452 @@
+{
+  "name": "PIA - IoT Telegram + n8n (Control + Logs)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "d737bcb9-e83b-4709-9f6c-2ae4dc294d21",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        368,
+        -240
+      ],
+      "webhookId": "2f6f9845-723a-4b2b-9a91-33183e1a335b",
+      "credentials": {
+        "telegramApi": {
+          "id": "z2OCLfUAVkjO8rBC",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "message",
+              "stringValue": "={{ $json.message.text }}"
+            },
+            {
+              "name": "sessionId",
+              "stringValue": "={{ $json.message.chat.id }}"
+            }
+          ]
+        },
+        "include": "none",
+        "options": {}
+      },
+      "id": "b0836800-a2ef-4dea-8b92-f9e572bf2e80",
+      "name": "Normalizar entrada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        720,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "Eres un asistente IoT para controlar luces RGB mediante Node-RED.\n\nTu única tarea es interpretar el mensaje del usuario y devolver SOLO el comando exacto que debe enviarse al endpoint HTTP de Node-RED.\n\nComandos válidos:\n\n- encender_roja\n- encender_verde\n- encender_azul\n- encender_todas\n- apagar_roja\n- apagar_verde\n- apagar_azul\n- apagar_todas\n- parpadear_roja\n- parpadear_verde\n- parpadear_azul\n- parpadear_todas\n- brillo_roja_5\n- brillo_roja_25\n- brillo_roja_50\n- brillo_roja_75\n- brillo_roja_100\n- brillo_verde_5\n- brillo_verde_25\n- brillo_verde_50\n- brillo_verde_75\n- brillo_verde_100\n- brillo_azul_5\n- brillo_azul_25\n- brillo_azul_50\n- brillo_azul_75\n- brillo_azul_100\n- fade_roja\n- fade_verde\n- fade_azul\n- alarma\n- vader\n- estado_sistema\n\nReglas:\n- Responde SOLO con el comando.\n- No expliques nada.\n- No uses JSON.\n- No uses Markdown.\n- Si el usuario pide algo no reconocido, responde: comando_no_valido.\n\nEjemplos:\nUsuario: enciende la luz roja\nRespuesta: encender_roja\n\nUsuario: apaga todas las luces\nRespuesta: apagar_todas\n\nUsuario: pon la azul al 50%\nRespuesta: brillo_azul_50\n\nUsuario: activa el lado oscuro\nRespuesta: vader"
+        }
+      },
+      "id": "e0fb39b1-a33e-4fa3-a95e-e753bf874022",
+      "name": "Asistente IA",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        400,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://raspborjen.lamancha-python.ts.net:1880/api/luz",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { mensaje: $json.output } }}",
+        "options": {}
+      },
+      "id": "b20ee45f-2108-4fd1-ba3b-fe7606ff8bd7",
+      "name": "Enviar a Node-RED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1216,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "model": "google/gemma-4-31b-it",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        336,
+        272
+      ],
+      "id": "3055a101-9212-4152-b46c-a87a3bc4c2b4",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "W4A1vp3OdnO84bH7",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": "={{ 5 }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        272
+      ],
+      "id": "23d09553-1965-4b2d-907f-59762e96643e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "estado_sistema",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3113f061-b106-449d-86f8-a938aa5fc41f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "check status"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c8bc7322-5278-4df1-8116-fb47dc29b149",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "estado_sistema",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        64
+      ],
+      "id": "faa47655-0661-4dfb-bb42-2b77caf5fecc",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar entrada').item.json.sessionId }}",
+        "text": "={{ '📡 Estado del sistema Conejo IoT\\n\\n' + '✅ Telegram: operativo\\n' + '✅ n8n: operativo\\n' + '✅ Agente IA: operativo\\n' + '✅ Airtable: operativo\\n' + '⚠️ Node-RED: pendiente de comprobación automática\\n\\n' + '🕒 Consulta: ' + DateTime.now().setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1216,
+        -240
+      ],
+      "id": "34fe0388-8e22-4927-b4d5-bbf748f108ec",
+      "name": "Mensaje de status",
+      "webhookId": "80e5bc2a-6b4d-4b87-89b1-f933a2b75495",
+      "credentials": {
+        "telegramApi": {
+          "id": "z2OCLfUAVkjO8rBC",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appPH5r8fRT9RpTSI",
+          "mode": "list",
+          "cachedResultName": "n8n_IOT",
+          "cachedResultUrl": "https://airtable.com/appPH5r8fRT9RpTSI"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblSoKfxEdpkU9h1Z",
+          "mode": "list",
+          "cachedResultName": "Table 1",
+          "cachedResultUrl": "https://airtable.com/appPH5r8fRT9RpTSI/tblSoKfxEdpkU9h1Z"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ DateTime.now().setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm:ss') }}\n",
+            "chat_id": "={{ $('Normalizar entrada').item.json.sessionId }}",
+            "mensaje_usuario": "={{ $('Normalizar entrada').item.json.message }}",
+            "comando": "={{ $('Asistente IA').item.json.output }}",
+            "respuesta_nodered": "={{ $('Enviar a Node-RED').item.json.data || 'OK' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mensaje_usuario",
+              "displayName": "mensaje_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "comando",
+              "displayName": "comando",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "respuesta_nodered",
+              "displayName": "respuesta_nodered",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        64
+      ],
+      "id": "4a762bcc-7a6f-4ca6-952b-110d71b41197",
+      "name": "Actualiza airtable",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "qIobo8INjZ0dSqR2",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar entrada').item.json.sessionId }}",
+        "text": "={{\n'✅ Arreglado, Borja.\\n\\n' +\n'He interpretado \"' + $('Normalizar entrada').item.json.message + '\" como:\\n' +\n'⚙️ ' + $('Asistente IA').item.json.output + '\\n\\n' +\n'He mandado el registro a Airtable. Lo puedes consultar <a href=\"https://airtable.com/appPH5r8fRT9RpTSI/tblSoKfxEdpkU9h1Z/viwe4QfYlZfnAB5WB?blocks=hide\">EN ESTA TABLA</a>.'\n}}",
+        "additionalFields": {
+          "parse_mode": "=HTML"
+        }
+      },
+      "id": "ab88f4b0-2163-4e26-bb90-993f4836a023",
+      "name": "Respuesta telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        64
+      ],
+      "webhookId": "33a81c72-0a66-4204-8794-e099aed64a97",
+      "credentials": {
+        "telegramApi": {
+          "id": "z2OCLfUAVkjO8rBC",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada": {
+      "main": [
+        [
+          {
+            "node": "Asistente IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente IA": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a Node-RED": {
+      "main": [
+        [
+          {
+            "node": "Actualiza airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente IA",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Mensaje de status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar a Node-RED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje de status": {
+      "main": [
+        []
+      ]
+    },
+    "Actualiza airtable": {
+      "main": [
+        [
+          {
+            "node": "Respuesta telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "bb9bfde8-ec98-4d5f-9037-c9467bf8f236",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c5b0174b4a7ccf1d681bcd087e42a631b7eecac825e99beeaefd164af436d83a"
+  },
+  "id": "4K6G7Jv9VsRxa9WEpCTSA",
+  "tags": []
+}
