@@ -7,7 +7,8 @@
 
 ## Descripción general
 
-Presentando este proyecto que implementa un sistema completo de control IoT basado en lenguaje natural, donde un usuario puede enviar comandos desde Telegram y controlar un sistema de luces RGB conectado a un ESP32. Este trabajo tenía ya parte elaborada del anterior entregable, en el que mediante MAUI , y programando la ESP32 había que controlar mediante inteligencia artificial un circuito sencillo de LEDS que respondieran al lenguaje natural enviado por el usuario. En este caso hemos quitado de la ecuación la parte MAUI y hemos readaptado el flujo para que, reutilizando infraestructura de node red y de la misma programación de la placa, la comunicación directa sea mediante TELEGRAM. 
+Este proyecto se basa, siendo continuación con alguna mejora implementada en el [presentado anteriormente en este repositorio](https://github.com/borja-ro/ConejoIoT)
+Aquí implementamos un sistema completo de control IoT basado en lenguaje natural, donde un usuario puede enviar comandos desde Telegram y controlar un sistema de luces RGB conectado a un ESP32. Este trabajo tenía ya parte elaborada del anterior entregable, en el que mediante MAUI , y programando la ESP32 había que controlar mediante inteligencia artificial un circuito sencillo de LEDS que respondieran al lenguaje natural enviado por el usuario. En este caso hemos quitado de la ecuación la parte MAUI y hemos readaptado el flujo para que, reutilizando infraestructura de node red y de la misma programación de la placa, la comunicación directa sea mediante TELEGRAM. 
 
 El flujo integra:
 
